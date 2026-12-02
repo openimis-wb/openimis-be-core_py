@@ -2132,7 +2132,7 @@ class OpenimisObtainJSONWebToken(mixins.ResolveMixin, JSONWebTokenMutation):
         password = kwargs.get("password")
         request = info.context
 
-        check_lockout(request)
+        check_lockout(request, {"username": username})
         info.context.user = user_authentication(request, username, password)
         return super().mutate(cls, info, **kwargs)
 
@@ -2244,8 +2244,8 @@ def log_reset_password_attempt(request, username):
         attempt.save()
 
 
-def check_lockout(request):
-    attempts = get_user_attempts(request)
+def check_lockout(request, credentials=None):
+    attempts = get_user_attempts(request, credentials)
     if attempts:
         from django.db.models import Max
 
@@ -2260,7 +2260,7 @@ def check_lockout(request):
 
         if last_attempt_time:
             handler = AxesDatabaseHandler()
-            failure_count = handler.get_failures(request)
+            failure_count = handler.get_failures(request, credentials)
             if failure_count >= settings.AXES_FAILURE_LIMIT:
                 # Calculate the remaining time of the lockout
                 remaining_lockout_delta = settings.AXES_COOLOFF_TIME - (

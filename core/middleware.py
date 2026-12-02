@@ -3,6 +3,7 @@ from django.utils.timezone import now
 from django_ratelimit.core import is_ratelimited
 from rest_framework.exceptions import JsonResponse
 from django.conf import settings
+from axes.helpers import get_client_ip_address
 
 from core.utils import is_production_mode
 
@@ -17,7 +18,7 @@ class DefaultAxesAttributesMiddleware:
     def __call__(self, request):
         # Set default values for Django-axes attributes if they're not already set
         if not hasattr(request, "axes_ip_address"):
-            request.axes_ip_address = request.META.get("REMOTE_ADDR", "")
+            request.axes_ip_address = get_client_ip_address(request) or ""
         if not hasattr(request, "axes_user_agent"):
             request.axes_user_agent = request.META.get("HTTP_USER_AGENT", "")
         if not hasattr(request, "axes_attempt_time"):
